@@ -17,3 +17,9 @@ Export keyless spot and linear perpetual candles and perpetual funding histories
 
 ## Test plan
 Inspect pinned SDK request/response definitions. Exercise all thirty adapter paths with paginated mocks, gap and retry edge cases, sinks, resume, fixture CLI and package consumers. Run typecheck, build, offline test and package verification. Keep the live smoke script bounded to one page per series and do not execute it during this build.
+
+## SDK-specific decisions
+- Page Bitget funding newest-first using its numeric cursor and persist the cursor and page size. Kraken returns funding as one snapshot, which the adapter slices locally.
+- Aggregate complete sets of four hourly Coinbase candles on UTC boundaries. Read numeric JSON lexemes before SDK response normalization and use exact decimal sums.
+- Use public SDK GET for KuCoin funding and Coinbase Global charts and funding. Use the HTX historical spot candle route for bounded requests.
+- Verify funding gaps with an explicit interval, a row's reported cadence, or the most frequent observed spacing. Audit adjacent observations within each series.

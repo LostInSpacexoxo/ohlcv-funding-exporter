@@ -64,10 +64,15 @@ export function bitget(client: ClientPool): Adapter {
     },
     async funding(q) {
       const limit = Math.min(q.limit,100);
+      if (q.page > 100) throw new Error('Bitget funding history reached its 100-page retention limit before the requested start');
       const {data} = await client('bitget').getHistoryFundingRate({category:'USDT-FUTURES',symbol:q.symbol,cursor:String(q.page),limit:String(limit)});
-      const rows = data.map(r => funding(q,r.fundingRateTimestamp,r.fundingRate));
+      // The published SDK types the payload as an array. The wire API also
+      // wraps that array in resultList.
+      const payload: typeof data | {resultList: typeof data} = data as typeof data | {resultList: typeof data};
+      const rates = Array.isArray(payload) ? payload : payload.resultList;
+      const rows = rates.map(r => funding(q,r.fundingRateTimestamp,r.fundingRate));
       const result = page(rows,q.start,q.end);
-      if (rows.length === limit && rows.every(r => r.fundingTimeMs > q.start) && q.page < 100)
+      if (rows.length === limit && rows.every(r => r.fundingTimeMs > q.start))
         return {...result, nextStart:q.start, nextPage:q.page+1};
       return result;
     }
