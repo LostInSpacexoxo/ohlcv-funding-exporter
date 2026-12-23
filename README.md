@@ -1,0 +1,1 @@
+# ohlcv-funding-exporter
