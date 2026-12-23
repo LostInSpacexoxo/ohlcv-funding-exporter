@@ -1,0 +1,61 @@
+{
+  "name": "ohlcv-funding-exporter",
+  "version": "0.1.0",
+  "description": "Historical spot and perpetual candles and funding rates for ten exchanges",
+  "license": "MIT",
+  "repository": "github:LostInSpacexoxo/ohlcv-funding-exporter",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "ohlcv-funding-exporter": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./fixtures/history.json": "./fixtures/history.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "fixtures/history.json",
+    "src",
+    "tsconfig.json"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "prepare": "npm run build",
+    "test": "npm run build && node --import ./test/offline.mjs --test test/*.test.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
+    "test:live": "npm run build && node scripts/live.mjs"
+  },
+  "dependencies": {
+    "@siebly/htx-api": "1.2.0",
+    "@siebly/hyperliquid-api": "1.1.0",
+    "@siebly/kraken-api": "1.3.0",
+    "big.js": "7.0.1",
+    "binance": "3.8.0",
+    "bitget-api": "3.4.0",
+    "bybit-api": "4.10.1",
+    "coinbase-api": "1.5.0",
+    "csv-parse": "6.1.0",
+    "csv-stringify": "6.6.0",
+    "gateio-api": "1.8.0",
+    "kucoin-api": "2.8.0",
+    "lossless-json": "4.3.0",
+    "okx-api": "3.3.1",
+    "proper-lockfile": "4.1.2",
+    "sql.js": "1.14.1"
+  },
+  "devDependencies": {
+    "@types/big.js": "^7.0.0",
+    "@types/node": "^20.19.0",
+    "@types/proper-lockfile": "^4.1.4",
+    "@types/sql.js": "^1.4.9",
+    "typescript": "~5.9.3"
+  }
+}
