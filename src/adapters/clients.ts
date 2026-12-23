@@ -14,20 +14,33 @@ import { RestClientV3 } from 'bitget-api';
 // Numeric envelope status codes retain their type for SDK success/error checks.
 export function parseWire(body: string) {
   if (typeof body !== 'string' || !/^\s*[\[{]/.test(body)) return body;
-  return parse(body, (key, value) => isLosslessNumber(value)
-    ? (key === 'code' || key === 'retCode' ? Number(value.value) : value.value) : value);
+  return parse(body, (key, value) =>
+    isLosslessNumber(value)
+      ? key === 'code' || key === 'retCode'
+        ? Number(value.value)
+        : value.value
+      : value,
+  );
 }
 const network = { timeout: 20_000, transformResponse: [parseWire] };
 const options = { parseExceptions: false };
 class HistoricalHtxSpot extends HtxSpot {
-  getHistoricalCandles(params: {symbol: string; period: string; from: number; to: number; size: number}) {
+  getHistoricalCandles(params: {
+    symbol: string;
+    period: string;
+    from: number;
+    to: number;
+    size: number;
+  }) {
     return this.get('/market/history/candles', params) as ReturnType<HtxSpot['getKlines']>;
   }
 }
 // All symbols supplied to the exporter are native coin IDs. Avoid metadata
 // lookups (and preserve the one-request page budget) for those IDs.
 class NativeHyperliquid extends Hyperliquid {
-  override async nameToCoin(name: string) { return name; }
+  override async nameToCoin(name: string) {
+    return name;
+  }
 }
 const factories = {
   gateio: () => new Gate(options, network),
@@ -42,26 +55,26 @@ const factories = {
   htxPerp: () => new HtxFutures(options, network),
   binanceSpot: () => new MainClient(options, network),
   binancePerp: () => new USDMClient(options, network),
-  bybit: () => new RestClientV5({parse_exceptions: false}, network),
-  okx: () => new Okx({parse_exceptions: false}, network),
+  bybit: () => new RestClientV5({ parse_exceptions: false }, network),
+  okx: () => new Okx({ parse_exceptions: false }, network),
   bitget: () => new RestClientV3(options, network),
 };
 export interface Clients {
-  gateio: Pick<Gate,'getSpotCandles'|'getFuturesCandles'|'getFundingRates'>;
-  kucoinSpot: Pick<KuSpot,'getKlines'>;
-  kucoinPerp: Pick<KuFutures,'getKlines'|'get'>;
-  coinbaseSpot: Pick<CBAdvancedTradeClient,'getPublicProductCandles'>;
-  coinbasePerp: Pick<CBAdvancedTradeGlobalClient,'get'>;
-  hyperliquid: Pick<Hyperliquid,'getCandles'|'getFundingHistory'>;
-  krakenSpot: Pick<KrakenSpot,'getCandles'>;
-  krakenPerp: Pick<DerivativesClient,'getCandles'|'getHistoricalFundingRates'>;
-  htxSpot: Pick<HistoricalHtxSpot,'getHistoricalCandles'>;
-  htxPerp: Pick<HtxFutures,'getLinearSwapKlines'|'getMultiAssetFundingRateHistory'>;
-  binanceSpot: Pick<MainClient,'getKlines'>;
-  binancePerp: Pick<USDMClient,'getKlines'|'getFundingRateHistory'>;
-  bybit: Pick<RestClientV5,'getKline'|'getFundingRateHistory'>;
-  okx: Pick<Okx,'getHistoricCandles'|'getFundingRateHistory'>;
-  bitget: Pick<RestClientV3,'getHistoryCandles'|'getHistoryFundingRate'>;
+  gateio: Pick<Gate, 'getSpotCandles' | 'getFuturesCandles' | 'getFundingRates'>;
+  kucoinSpot: Pick<KuSpot, 'getKlines'>;
+  kucoinPerp: Pick<KuFutures, 'getKlines' | 'get'>;
+  coinbaseSpot: Pick<CBAdvancedTradeClient, 'getPublicProductCandles'>;
+  coinbasePerp: Pick<CBAdvancedTradeGlobalClient, 'get'>;
+  hyperliquid: Pick<Hyperliquid, 'getCandles' | 'getFundingHistory'>;
+  krakenSpot: Pick<KrakenSpot, 'getCandles'>;
+  krakenPerp: Pick<DerivativesClient, 'getCandles' | 'getHistoricalFundingRates'>;
+  htxSpot: Pick<HistoricalHtxSpot, 'getHistoricalCandles'>;
+  htxPerp: Pick<HtxFutures, 'getLinearSwapKlines' | 'getMultiAssetFundingRateHistory'>;
+  binanceSpot: Pick<MainClient, 'getKlines'>;
+  binancePerp: Pick<USDMClient, 'getKlines' | 'getFundingRateHistory'>;
+  bybit: Pick<RestClientV5, 'getKline' | 'getFundingRateHistory'>;
+  okx: Pick<Okx, 'getHistoricCandles' | 'getFundingRateHistory'>;
+  bitget: Pick<RestClientV3, 'getHistoryCandles' | 'getHistoryFundingRate'>;
 }
 export function clientPool(injected: Partial<Clients>) {
   const clients: Partial<Clients> = { ...injected };
