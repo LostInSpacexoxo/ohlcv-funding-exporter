@@ -57,11 +57,14 @@ export function coinbase(client: ClientPool): Adapter {
         : candleWindow(q, 300).end;
       let rows: Candle[];
       if (q.market === 'spot') {
+        const from = Math.ceil(start / 1000);
+        const to = seconds(end - 1);
+        if (from > to) return { rows: [], nextStart: Math.min(end, q.end) };
         const res = await client('coinbaseSpot').getPublicProductCandles({
           product_id: q.symbol,
           granularity: spotGranularity[native],
-          start: String(seconds(start)),
-          end: String(seconds(end - 1)),
+          start: String(from),
+          end: String(to),
           limit: aggregate ? limit * 4 : limit,
         });
         rows = res.candles.map((r) =>
@@ -182,11 +185,12 @@ export function kraken(client: ClientPool): Adapter {
   return {
     async candles(q) {
       const w = candleWindow(q, 720);
+      if (w.from > w.to) return { rows: [], nextStart: w.end };
       if (q.market === 'spot') {
         const { result } = await client('krakenSpot').getCandles({
           pair: q.symbol,
           interval: interval[q.interval],
-          since: w.from,
+          since: Math.max(0, w.from - 1),
         });
         const data = Object.values(result).find(Array.isArray);
         if (!data) throw new Error('Missing Kraken OHLC series');

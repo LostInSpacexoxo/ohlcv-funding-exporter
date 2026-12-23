@@ -15,6 +15,7 @@ export function gateio(client: ClientPool): Adapter {
   return {
     async candles(q) {
       const w = candleWindow(q, q.market === 'spot' ? 1000 : 2000);
+      if (w.from > w.to) return { rows: [], nextStart: w.end };
       const range = { interval: q.interval, from: w.from, to: w.to };
       const sdk = client('gateio');
       const rows =
@@ -29,6 +30,7 @@ export function gateio(client: ClientPool): Adapter {
     },
     async funding(q) {
       const w = window(q, hour, 100);
+      if (w.from > w.to) return { rows: [], nextStart: w.end };
       const data = await client('gateio').getFundingRates({
         settle: 'usdt',
         contract: q.symbol,
@@ -49,6 +51,7 @@ export function kucoin(client: ClientPool): Adapter {
     async candles(q) {
       const spot = q.market === 'spot';
       const w = candleWindow(q, spot ? 1500 : 500);
+      if (spot && w.from > w.to) return { rows: [], nextStart: w.end };
       const rows = spot
         ? (
             await client('kucoinSpot').getKlines({
@@ -89,6 +92,7 @@ export function htx(client: ClientPool): Adapter {
   return {
     async candles(q) {
       const w = candleWindow(q, 1000);
+      if (w.from > w.to) return { rows: [], nextStart: w.end };
       const period = q.interval === '1h' ? '60min' : periods[q.interval];
       const range = { period, from: w.from, to: w.to } as const;
       const rows =

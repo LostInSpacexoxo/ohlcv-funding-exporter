@@ -400,3 +400,32 @@ test('real SDKs build only the expected public request and retain wire precision
     }
   }
 });
+
+test('second-based page bounds exclude the preceding second at millisecond offsets', async () => {
+  const calls = [];
+  const adapter = createAdapters({
+    clients: {
+      gateio: {
+        getFundingRates: async (p) => {
+          calls.push(p);
+          return [{ t: (start + hour) / 1000, r: rate }];
+        },
+      },
+    },
+  }).gateio;
+  const q = {
+    exchange: 'gateio',
+    symbol: 'BTC_USDT',
+    start: start + 1,
+    end: start + hour + 1,
+    limit: 1,
+    page: 1,
+  };
+  assert.equal((await adapter.funding(q)).rows[0].fundingTimeMs, start + hour);
+  assert.deepEqual([calls[0].from, calls[0].to], [start / 1000 + 1, (start + hour) / 1000]);
+  assert.deepEqual(await adapter.funding({ ...q, end: start + 100 }), {
+    rows: [],
+    nextStart: start + 100,
+  });
+  assert.equal(calls.length, 1);
+});

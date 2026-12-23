@@ -15,7 +15,14 @@ export const seconds = (ms: number) => Math.floor(ms / 1000);
 export function window(q: PageRequest, step: number, cap: number) {
   const limit = Math.min(q.limit, cap);
   const end = Math.min(q.end, q.start + limit * step);
-  return { start: q.start, end, limit, last: end - 1, from: seconds(q.start), to: seconds(end - 1) };
+  return {
+    start: q.start,
+    end,
+    limit,
+    last: end - 1,
+    from: Math.ceil(q.start / 1000),
+    to: seconds(end - 1),
+  };
 }
 export function candleWindow(q: CandleQuery, cap: number) {
   return window(q, minutes[q.interval] * 60_000, cap);

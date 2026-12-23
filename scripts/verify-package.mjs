@@ -86,7 +86,35 @@ try {
       cwd,
       true,
     );
-    console.log(source + ' install passed CLI, fixture, SQLite and ESM checks');
+    await writeFile(
+      join(cwd, 'consumer.mts'),
+      `
+      import { createAdapters, exportCandles, type Candle, checkCandleGaps } from 'ohlcv-funding-exporter';
+      const adapter = createAdapters({clients: {binanceSpot: {getKlines: async () => []}}}).binance;
+      const candles: Candle[] = [];
+      const missing = checkCandleGaps(candles).gaps;
+      const result = await exportCandles({adapter, exchange: 'binance', market: 'spot', symbol: 'BTCUSDT',
+        interval: '1m', start: 0, end: 60000, out: 'test.csv'});
+      const complete: boolean = result.complete;
+    `,
+    );
+    run(
+      process.execPath,
+      [
+        join(project, 'node_modules', 'typescript', 'bin', 'tsc'),
+        '--module',
+        'NodeNext',
+        '--target',
+        'ES2022',
+        '--strict',
+        '--skipLibCheck',
+        '--noEmit',
+        'consumer.mts',
+      ],
+      cwd,
+      true,
+    );
+    console.log(source + ' install passed CLI, fixture, SQLite, ESM and TypeScript checks');
   }
 } finally {
   await rm(tmp, { recursive: true, force: true });
