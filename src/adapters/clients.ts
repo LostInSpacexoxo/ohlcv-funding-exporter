@@ -46,12 +46,23 @@ const factories = {
   okx: () => new Okx({parse_exceptions: false}, network),
   bitget: () => new RestClientV3(options, network),
 };
-type Methods = 'get' | 'getSpotCandles' | 'getFuturesCandles' | 'getFundingRates' | 'getKlines' |
-  'getPublicProductCandles' | 'getCandles' | 'getFundingHistory' | 'getHistoricalFundingRates' |
-  'getHistoricalCandles' | 'getLinearSwapKlines' | 'getMultiAssetFundingRateHistory' |
-  'getFundingRateHistory' | 'getKline' | 'getHistoricCandles' | 'getHistoryCandles' | 'getHistoryFundingRate';
-type PublicClient<T> = Pick<T, Extract<Methods, keyof T>>;
-export type Clients = { [K in keyof typeof factories]: PublicClient<ReturnType<typeof factories[K]>> };
+export interface Clients {
+  gateio: Pick<Gate,'getSpotCandles'|'getFuturesCandles'|'getFundingRates'>;
+  kucoinSpot: Pick<KuSpot,'getKlines'>;
+  kucoinPerp: Pick<KuFutures,'getKlines'|'get'>;
+  coinbaseSpot: Pick<CBAdvancedTradeClient,'getPublicProductCandles'>;
+  coinbasePerp: Pick<CBAdvancedTradeGlobalClient,'get'>;
+  hyperliquid: Pick<Hyperliquid,'getCandles'|'getFundingHistory'>;
+  krakenSpot: Pick<KrakenSpot,'getCandles'>;
+  krakenPerp: Pick<DerivativesClient,'getCandles'|'getHistoricalFundingRates'>;
+  htxSpot: Pick<HistoricalHtxSpot,'getHistoricalCandles'>;
+  htxPerp: Pick<HtxFutures,'getLinearSwapKlines'|'getMultiAssetFundingRateHistory'>;
+  binanceSpot: Pick<MainClient,'getKlines'>;
+  binancePerp: Pick<USDMClient,'getKlines'|'getFundingRateHistory'>;
+  bybit: Pick<RestClientV5,'getKline'|'getFundingRateHistory'>;
+  okx: Pick<Okx,'getHistoricCandles'|'getFundingRateHistory'>;
+  bitget: Pick<RestClientV3,'getHistoryCandles'|'getHistoryFundingRate'>;
+}
 export function clientPool(injected: Partial<Clients>) {
   const clients: Partial<Clients> = { ...injected };
   const build: { [K in keyof Clients]: () => Clients[K] } = factories;

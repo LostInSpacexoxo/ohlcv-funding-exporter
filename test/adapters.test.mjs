@@ -144,3 +144,55 @@ test('Coinbase 4h aggregation uses complete UTC groups and exact decimal sums',a
     assert.equal(result.rows[0].volume,'4.000000000000000004');
   }
 });
+
+test('real SDKs build only the expected public request and retain wire precision', async t=>{
+  const axios = (await import('axios')).default;
+  const {createRequire} = await import('node:module');
+  const cjsAxios = createRequire(import.meta.url)('axios');
+  const paths = {
+    gateio:['/spot/candlesticks','/futures/usdt/candlesticks','/futures/usdt/funding_rate'],
+    kucoin:['/api/v1/market/candles','/api/v1/kline/query','/api/v1/contract/funding-rates'],
+    coinbase:['/api/v3/brokerage/market/products/BTC-USD/candles','/api/v2/public/get_tradingview_chart_data','/api/v2/public/get_funding_rate_history'],
+    hyperliquid:['/info','/info','/info'],
+    kraken:['/0/public/OHLC','/api/charts/v1/trade/PF_XBTUSD/1m','/derivatives/api/v3/historical-funding-rates'],
+    htx:['/market/history/candles','/linear-swap-ex/market/history/kline','/v5/market/funding_rate_history'],
+    binance:['/api/v3/klines','/fapi/v1/klines','/fapi/v1/fundingRate'],
+    bybit:['/v5/market/kline','/v5/market/kline','/v5/market/funding/history'],
+    okx:['/api/v5/market/history-candles','/api/v5/market/history-candles','/api/v5/public/funding-rate-history'],
+    bitget:['/api/v3/market/history-candles','/api/v3/market/history-candles','/api/v3/market/history-fund-rate']
+  };
+  for (const sdk of [axios,cjsAxios]) {
+    const saved=sdk.defaults.adapter;
+    t.after(()=>{sdk.defaults.adapter=saved;});
+  }
+  for(const exchange of exchanges) {
+    for(const [index,kind] of ['spot','perp','funding'].entries()){
+      const [,,raw,envelope]=venues[exchange][index];
+      const symbol=symbols[exchange][kind==='spot'?'spot':'perp'];
+      let calls=0;
+      const intercept=async config=>{
+        calls++;
+        const url=new URL(config.url,config.baseURL);
+        assert.ok(url.pathname.endsWith(paths[exchange][index]),exchange+' '+url.pathname);
+        assert.doesNotMatch(JSON.stringify(config.headers),/api[-_]?(?:key|sign)|authorization/i);
+        if(exchange==='hyperliquid') {
+          assert.equal(config.method,'post');
+          const body=JSON.parse(config.data);
+          assert.equal(body.type,kind==='funding'?'fundingHistory':'candleSnapshot');
+        } else assert.equal(config.method,'get');
+        let wire=envelope([raw(start)]);
+        if(exchange==='coinbase' && kind!=='spot')wire={result:wire,jsonrpc:'2.0',id:1};
+        if(exchange==='okx')wire={code:'0',msg:'',data:wire};
+        const body=JSON.stringify(wire).replaceAll(JSON.stringify(o),o);
+        return {config,status:200,statusText:'OK',headers:{},data:body};
+      };
+      axios.defaults.adapter=cjsAxios.defaults.adapter=intercept;
+      const adapter=createAdapters()[exchange];
+      const q={exchange,symbol,start,end:start+60000,limit:1,page:1};
+      const response=kind==='funding'?await adapter.funding(q):await adapter.candles({...q,market:kind,interval:'1m'});
+      assert.equal(calls,1,exchange+' '+kind);
+      assert.equal(response.rows.length,1);
+      assert.equal(kind==='funding'?response.rows[0].fundingRate:response.rows[0].open,kind==='funding'?rate:o);
+    }
+  }
+});

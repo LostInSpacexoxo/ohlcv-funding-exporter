@@ -53,8 +53,8 @@ export function coinbase(client: ClientPool): Adapter {
     async funding(q) {
       const w = window(q,hour,168);
       const data = await client('coinbasePerp').get('/api/v2/public/get_funding_rate_history', {
-        instrument_name:q.symbol, start_timestamp:q.start, end_timestamp:w.last}) as {timestamp:number; interest_1h:string}[];
-      return page(data.map(r => funding(q,r.timestamp,r.interest_1h,1)),q.start,w.end);
+        instrument_name:q.symbol, start_timestamp:q.start, end_timestamp:w.last}) as {timestamp:number; interest_1h?:string; interest_8h?:string}[];
+      return page(data.map(r => funding(q,r.timestamp,r.interest_1h ?? r.interest_8h,r.interest_1h == null ? 8 : 1)),q.start,w.end);
     }
   };
 }

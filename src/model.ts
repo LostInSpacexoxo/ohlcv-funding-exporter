@@ -57,10 +57,10 @@ export function candle(s: CandleSeries, t: unknown, o: unknown, h: unknown, l: u
   const {exchange, market, symbol, interval} = s;
   return {exchange, market, symbol, interval, openTimeMs, openTimeIso: new Date(openTimeMs).toISOString(),
     open: decimal(o), high: decimal(h), low: decimal(l), close: decimal(c), volume: decimal(v),
-    ...(qv == null ? {} : {quoteVolume: decimal(qv)})};
+    ...(qv == null || qv === '' ? {} : {quoteVolume: decimal(qv)})};
 }
 export function funding(s: Series, t: unknown, rate: unknown, hours?: number, mark?: unknown): FundingRate {
   const fundingTimeMs = timestamp(t as string | number);
   return {exchange: s.exchange, symbol: s.symbol, fundingTimeMs, fundingTimeIso: new Date(fundingTimeMs).toISOString(),
-    fundingRate: decimal(rate), ...(hours == null ? {} : {fundingIntervalHours: hours}), ...(mark == null ? {} : {markPrice: decimal(mark)})};
+    fundingRate: decimal(rate), ...(hours == null ? {} : {fundingIntervalHours: hours}), ...(mark == null || mark === '' ? {} : {markPrice: decimal(mark)})};
 }
