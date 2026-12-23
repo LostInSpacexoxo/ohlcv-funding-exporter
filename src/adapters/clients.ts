@@ -24,13 +24,18 @@ class HistoricalHtxSpot extends HtxSpot {
     return this.get('/market/history/candles', params) as ReturnType<HtxSpot['getKlines']>;
   }
 }
+// All symbols supplied to the exporter are native coin IDs. Avoid metadata
+// lookups (and preserve the one-request page budget) for those IDs.
+class NativeHyperliquid extends Hyperliquid {
+  override async nameToCoin(name: string) { return name; }
+}
 const factories = {
   gateio: () => new Gate(options, network),
   kucoinSpot: () => new KuSpot(options, network),
   kucoinPerp: () => new KuFutures(options, network),
   coinbaseSpot: () => new CBAdvancedTradeClient(options, network),
   coinbasePerp: () => new CBAdvancedTradeGlobalClient(options, network),
-  hyperliquid: () => new Hyperliquid({}, network),
+  hyperliquid: () => new NativeHyperliquid({}, network),
   krakenSpot: () => new KrakenSpot(options, network),
   krakenPerp: () => new DerivativesClient(options, network),
   htxSpot: () => new HistoricalHtxSpot(options, network),
